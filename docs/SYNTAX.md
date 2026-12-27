@@ -214,7 +214,7 @@ fn main() -> i32 {
 
 ## Set (bst and hashmap)
 
-`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the hashset implementation, so `Set<T>` is equivalent to `Set<T, hashet>`. \ Implementations reuse the dictionary BST/hashmap storage layout with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected.
+`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the hashset implementation, so `Set<T>` is equivalent to `Set<T, hashset>`. \ Implementations reuse the dictionary BST/hashmap storage layout with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected.
 
 | Operation | Signature | bst | hashmap |
 | --- | --- | --- | --- |
@@ -279,11 +279,17 @@ fn main() -> i32 {
 Functions use typed parameters. A trailing return annotation is optional: when omitted, the
 compiler infers one type from every `return` statement. Parameters may be written name-first or
 type-first; both forms produce the same function signature. An explicit annotation remains useful
-as documentation and is checked against the inferred body type.
+as documentation and is checked against the inferred body type. Keep it on functions that other
+code calls often, so a reader can take the result type from the header; omit it on internal helpers
+whose only job is to return whatever the body computes. A missing return type on a function not
+declared with `helper` is planned to become a compile error (see [Planned changes](#planned-changes)).
 
 `fn`, `util`, `helper`, and `recfn` are interchangeable function keywords. They all parse as the
-same declaration; the spellings exist only for readability (`util` for small helpers, `recfn` for
-recursive functions, `helper` for supporting methods).
+same declaration; the spellings exist only for readability. The convention is `fn` for ordinary
+entry points and public operations, `util` for small, reusable operations (square, min, a cast
+wrapper), `helper` for logic that exists to serve one caller (merge, a partition step), and `recfn`
+for functions whose interesting structure is recursion. The compiler does not yet check that a
+`recfn` actually recurses; strict enforcement is planned (see [Planned changes](#planned-changes)).
 
 ```noria
 util add(a: i32, b: i32) -> i32 {
@@ -1001,6 +1007,14 @@ Noria currently does not support:
 - `Sequence<T>` elements that are structs
 - `[T]` arrays whose element type `T` is a struct
 - nested `Sequence`, `Dictionary`, or `Set` element types
+
+## Planned changes
+
+These are decided but not implemented. Current behavior is described in the sections above.
+
+- **`recfn` enforcement.** The compiler will reject a `recfn` that does not recurse. Today the keyword is a reading convention only.
+- **Required return types outside `helper`.** A function not declared with `helper` that omits its trailing `-> Type` will be a compile error. Today any function may omit it.
+- **A `strict` compiler flag for names.** Case folding exists for development speed: while prototyping, errors over trivial capitalization slow you down. A planned `strict` flag will turn case folding off.
 
 
 ## Commands
